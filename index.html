@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>キム・ミンジュンのGD内容整理プログラム</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.8/dist/web/variable/pretendardvariable.css" />
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+</head>
+<body>
+    <div class="background-effects">
+        <div class="glow-orb orb-1"></div>
+        <div class="glow-orb orb-2"></div>
+        <div class="glow-orb orb-3"></div>
+    </div>
+
+    <div class="app-container">
+        <header class="glass-panel main-header">
+            <div class="logo">
+                <i class="ri-brain-line logo-icon"></i>
+                <h1>キム・ミンジュンの<span>GD内容整理プログラム</span></h1>
+            </div>
+            <p class="subtitle">AI 기반 브레인스토밍 및 회의 내용 정리 자동화 도구</p>
+        </header>
+
+        <main class="content-grid">
+            <div class="form-column">
+                <form id="brainstorm-form">
+                    <!-- 0. API 설정 -->
+                    <section class="glass-panel form-section active-section" id="api-section">
+                        <div class="section-header">
+                            <i class="ri-key-2-line"></i>
+                            <h2>API 설정 (API設定 / Settings)</h2>
+                        </div>
+                        <div class="input-group">
+                            <label for="api-key">Gemini API Key</label>
+                            <div style="display: flex; gap: 0.5rem;">
+                                <input type="password" id="api-key" placeholder="발급받은 Gemini API 키를 직접 입력하세요..." style="flex: 1;" required>
+                                <button type="button" id="save-api-key-btn" class="timer-btn" style="padding: 0.5rem 1rem;">저장 (保存)</button>
+                            </div>
+                            <div style="margin-top: 0.5rem; padding: 0.5rem; background: rgba(255, 255, 255, 0.05); border-radius: 4px; border: 1px dashed rgba(255, 255, 255, 0.2);">
+                                <span style="font-size: 0.85rem; color: var(--text-secondary); display: block; margin-bottom: 0.2rem;">以下のリンクからAPIキーをコピーして上に貼り付けてください (아래 링크에서 API 키를 복사하여 붙여넣으세요):</span>
+                                <a href="https://docs.google.com/document/d/1SYjCIx8WFBQ38ZO95A-oj4TriICngNMdoWv071EKon4/edit?usp=sharing" target="_blank" style="color: var(--accent-blue); font-size: 0.85rem; text-decoration: underline; word-break: break-all;"><i class="ri-external-link-line"></i> 구글 문서 (Google Docs) 열기</a>
+                            </div>
+                            <small style="color:var(--text-muted); font-size: 0.8rem; margin-top: 0.4rem; display: block;">
+                                * 보안을 위해 API 키는 소스 코드에 저장되지 않습니다.<br>
+                                * 직접 입력 후 저장하시면 브라우저에만 암호화 없이 단순 로컬 저장되며 서버로 전송되지 않습니다. <br>
+                                * (APIキーはブラウザにのみ保存され、サーバーには送信されません)
+                            </small>
+                        </div>
+                    </section>
+                    
+                    <!-- 1. 기본 정보 -->
+                    <section class="glass-panel form-section active-section">
+                        <div class="section-header">
+                            <i class="ri-information-line"></i>
+                            <h2>기본 정보</h2>
+                        </div>
+                        <div class="input-group">
+                            <label for="topic">주제 (お題 / Topic)</label>
+                            <input type="text" id="topic" placeholder="회의 주제를 입력하세요... (会議のテーマを入力してください...)" value="새로운 프로젝트 브레인스토밍" required>
+                        </div>
+                        <div class="form-row">
+                            <div class="input-group flex-1">
+                                <label for="date">일시 (日時 / Date)</label>
+                                <input type="date" id="date" value="2026-03-19">
+                            </div>
+                            <div class="input-group flex-1">
+                                <label for="duration">총 시간 (時間 / Total Time)</label>
+                                <div class="time-input">
+                                    <input type="number" id="duration" value="60">
+                                    <span class="unit">분(分)</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <div class="section-header-inline">
+                                <label>참가자 (参加者 / Participants)</label>
+                                <button type="button" id="add-participant-btn" class="icon-btn tooltip small-btn" data-tooltip="참가자 추가">
+                                    <i class="ri-user-add-line"></i>
+                                </button>
+                            </div>
+                            <div class="participants-container" id="participants-container">
+                                <div class="participant-item">
+                                    <input type="text" class="participant-name" value="김민준" placeholder="참가자 이름... (参加者名...)">
+                                    <button type="button" class="remove-participant-btn"><i class="ri-close-line"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- 2. 타임 스케줄 -->
+                    <section class="glass-panel form-section">
+                        <div class="section-header">
+                            <i class="ri-timer-line"></i>
+                            <h2>타임 스케줄 (タイムスケジュール)</h2>
+                            <button type="button" id="auto-allocate-btn" class="text-btn">
+                                <i class="ri-magic-line"></i> 자동 배분
+                            </button>
+                        </div>
+                        <div class="schedule-grid">
+                            <div class="schedule-item">
+                                <div class="schedule-step">1</div>
+                                <div class="schedule-content">
+                                    <label>전제 확인 (前提確認 / Prerequisite)</label>
+                                    <div class="time-input small">
+                                        <input type="number" id="time-prereq" value="10" class="time-slot">
+                                        <span>분</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="schedule-item">
+                                <div class="schedule-step">2</div>
+                                <div class="schedule-content">
+                                    <label>발산 - 브레인스토밍 (発散 - ブレスト)</label>
+                                    <div class="time-input small">
+                                        <input type="number" id="time-diverge" value="30" class="time-slot">
+                                        <span>분</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="schedule-item">
+                                <div class="schedule-step">3</div>
+                                <div class="schedule-content">
+                                    <label>수렴 - 그룹핑 (収束 - グルーピング)</label>
+                                    <div class="time-input small">
+                                        <input type="number" id="time-converge" value="20" class="time-slot">
+                                        <span>분</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Timer UI -->
+                        <div class="timer-section">
+                            <button type="button" id="start-timer-btn" class="timer-btn">
+                                <i class="ri-play-fill"></i> 타이머 시작 (タイマースタート)
+                            </button>
+                            <div id="active-timer-display" class="active-timer-display hidden">
+                                <div class="timer-status">
+                                    <span class="pulse-dot"></span>
+                                    <span id="current-phase-text">지금은 전제 확인 (前提確認 / Prerequisite) 시간이고</span>
+                                </div>
+                                <div class="timer-countdown">
+                                    <span id="time-remaining-text">10:00</span> 남았습니다
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- 3. 전제 확인・정의 -->
+                    <section class="glass-panel form-section">
+                        <div class="section-header">
+                            <i class="ri-focus-3-line"></i>
+                            <h2>전제 확인 및 정의 (前提確認・定義づけ)</h2>
+                        </div>
+                        <div class="input-group">
+                            <label for="goal">목표 (目標 / Goal)</label>
+                            <input type="text" id="goal" placeholder="이 회의를 통해 달성하고자 하는 목표를 입력하세요... (この会議で達成したい目標を入力してください...)">
+                        </div>
+                        <div class="input-group">
+                            <label for="target">타겟 (ターゲット / Target)</label>
+                            <input type="text" id="target" placeholder="제품이나 서비스의 핵심 타겟층... (製品やサービスの主要ターゲット層...)">
+                        </div>
+                        <div class="input-group">
+                            <label for="budget">예산 (予算 / Budget)</label>
+                            <input type="text" id="budget" placeholder="약 ○○엔 (관계없을 시 비워두기) / 約○○円 (関係ない場合は空欄)">
+                        </div>
+                        <div class="input-group">
+                            <label for="definition">정의 (定義づけ / Definition)</label>
+                            <textarea id="definition" rows="3" placeholder="용어 정의나 합의된 전제 조건을 입력하세요... (用語の定義や合意された前提条件を入力してください...)"></textarea>
+                        </div>
+                    </section>
+
+                    <!-- 4. 발산 -->
+                    <section class="glass-panel form-section highlight-section">
+                        <div class="section-header">
+                            <i class="ri-lightbulb-flash-line"></i>
+                            <h2>발산 - 브레인스토밍 아이디어 (発散 - ブレスト)</h2>
+                        </div>
+                        <div class="input-group">
+                            <textarea id="divergence" rows="6" placeholder="자유롭게 아이디어를 적어주세요. 마크다운이나 글머리 기호를 사용해도 좋습니다. (自由にアイデアを書いてください。マークダウンや箇条書きも可能です。)&#10;&#10;- 아이디어 (アイデア) 1&#10;- 아이디어 (アイデア) 2"></textarea>
+                        </div>
+                    </section>
+
+                    <!-- 5. 수렴 -->
+                    <section class="glass-panel form-section highlight-section">
+                        <div class="section-header">
+                            <div class="header-title">
+                                <i class="ri-group-line"></i>
+                                <h2>수렴 - 그룹핑 (収束 - グルーピング)</h2>
+                            </div>
+                            <button type="button" id="add-group-btn" class="icon-btn tooltip" data-tooltip="새 그룹 추가">
+                                <i class="ri-add-line"></i>
+                            </button>
+                        </div>
+                        <div class="groups-container" id="groups-container">
+                            <div class="group-item">
+                                <div class="group-header">
+                                    <input type="text" class="group-title" value="그룹 A" placeholder="그룹 이름 (グループ名)">
+                                    <button type="button" class="remove-group-btn"><i class="ri-close-line"></i></button>
+                                </div>
+                                <textarea class="group-content" rows="3" placeholder="이 그룹에 해당하는 내용이나 분류된 아이디어를 입력하세요... (このグループに該当する内容や分類されたアイデアを入力してください...)"></textarea>
+                            </div>
+                            <div class="group-item">
+                                <div class="group-header">
+                                    <input type="text" class="group-title" value="그룹 B" placeholder="그룹 이름 (グループ名)">
+                                    <button type="button" class="remove-group-btn"><i class="ri-close-line"></i></button>
+                                </div>
+                                <textarea class="group-content" rows="3" placeholder="이 그룹에 해당하는 내용이나 분류된 아이디어를 입력하세요... (このグループに該当する内容や分類されたアイデアを入力してください...)"></textarea>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- 6. 결론 -->
+                    <section class="glass-panel form-section highlight-section">
+                        <div class="section-header">
+                            <i class="ri-check-double-line"></i>
+                            <h2>결론 (結論 / Conclusion)</h2>
+                        </div>
+                        <div class="input-group">
+                            <textarea id="conclusion" rows="4" placeholder="최종 결론이나 합의된 향후 계획을 입력하세요... (最終的な結論や合意された今後の計画を入力してください...)"></textarea>
+                        </div>
+                    </section>
+                </form>
+            </div>
+
+            <!-- AI Summary Column -->
+            <div class="summary-column">
+                <div class="ai-trigger-container">
+                    <button class="ai-generate-btn" id="generate-ai-btn">
+                        <span class="btn-content">
+                            <i class="ri-magic-line"></i>
+                            자동 요약 (自動要約)
+                        </span>
+                        <div class="hover-effect"></div>
+                    </button>
+                </div>
+
+                <div class="glass-panel summary-panel" id="summary-panel">
+                    <div class="panel-header">
+                        <div class="ai-badge">
+                            <i class="ri-robot-2-line"></i> AI Summary
+                        </div>
+                        <div class="actions">
+                            <button id="copy-btn" class="icon-btn tooltip" data-tooltip="결과 복사하기" disabled><i class="ri-file-copy-line"></i></button>
+                        </div>
+                    </div>
+                    
+                    <div class="summary-content" id="summary-content">
+                        <div class="empty-state">
+                            <i class="ri-sparkling-min empty-icon"></i>
+                            <p>좌측의 내용을 입력한 후<br>AI 요약 버튼을 눌러주세요.<br><small style="color:var(--text-muted);">(左側の内容を入力した後、AI要約ボタンを押してください。)</small></p>
+                        </div>
+                    </div>
+                    
+                    <div class="loading-state" id="loading-state">
+                        <div class="ai-loader">
+                            <div class="dot d1"></div>
+                            <div class="dot d2"></div>
+                            <div class="dot d3"></div>
+                        </div>
+                        <p>AI가 회의 내용을 분석 및 구조화하고 있습니다...</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast">클립보드에 복사되었습니다!</div>
+
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
